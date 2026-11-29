@@ -34,6 +34,10 @@ $_SERVER = ['PHP_AUTH_USER'=>'editor','PHP_AUTH_PW'=>'wrong']; check(!comicRequi
 $_SERVER['PHP_AUTH_PW']='test-only'; check(comicRequireEditor(), 'Editor denied');
 $_SERVER = ['HTTP_AUTHORIZATION'=>'Basic ' . base64_encode('editor:test-only')]; check(comicRequireEditor(), 'Forwarded Basic credentials denied');
 $_SERVER = ['REDIRECT_HTTP_AUTHORIZATION'=>'Basic ' . base64_encode('editor:test-only')]; check(comicRequireEditor(), 'Redirected Basic credentials denied');
+$_SERVER = ['HTTP_AUTHORIZATION'=>'', 'REDIRECT_HTTP_AUTHORIZATION'=>'Basic ' . base64_encode('editor:test-only')]; check(comicRequireEditor(), 'Empty header masked redirected credentials');
+$_SERVER = ['REDIRECT_REDIRECT_HTTP_AUTHORIZATION'=>'Basic ' . base64_encode('editor:test-only')]; check(comicRequireEditor(), 'Repeated API rewrite lost credentials');
+$_SERVER['PHP_AUTH_USER'] = 'editor'; check(comicRequireEditor(), 'Partial PHP credentials masked forwarded password');
+$_SERVER = ['HTTP_AUTHORIZATION'=>'Basic ' . base64_encode('editor:wrong')]; check(!comicRequireEditor(), 'Wrong forwarded password allowed');
 putenv('COMIC_EDITOR_PASSWORD_HASH');
 foreach (['update','thumbnail'] as $controller) {
     $_SERVER = []; $output = new stdClass;
