@@ -1,3 +1,6 @@
+# Preserve Authorization for PHP even when Apache authenticates staging first.
+CGIPassAuth On
+
 <If "%{DOCUMENT_ROOT} == '/home/greenzeta/staging.greenzeta.com/zeta-comic-generator'">
     AuthType Basic
     AuthName "Comic Generator Dev"
