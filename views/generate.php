@@ -85,7 +85,7 @@
 						<div class="select">
 							<select name="story-model" id="story-model">
 								<option value="gpt">GPT 6 Astra</option>
-								<option value="gemthink">Gemini 3.1 Pro</option>
+								<option value="gemthink">Gemini 4 Carbon</option>
 								<option value="grokadv">Grok 4.6</option>
 								<option value="deepseekr">DeepSeek R1</option>
 							</select>
@@ -96,7 +96,7 @@
 						<div class="select">
 							<select name="script-model" id="script-model">
 								<option value="gpt5">GPT 5.6 Terra</option>
-								<option value="gem">Gemini 3.8 Flash</option>
+								<option value="gem">Gemini 4 Hydrogen</option>
 								<option value="grok">Grok 4.6</option>
 								<option value="deepseek">DeepSeek V3</option>
 							</select>
@@ -109,7 +109,7 @@
 								<option value="oai">DALL-E 3</option>
 								<option value="gptimage">GPT Image 2</option>
 								<option value="imagen">Imagen 4</option>
-								<option value="nanobanana">Nano Banana 2</option>
+								<option value="nanobanana">Nano Banana 2.1</option>
 								<option value="grokimg">Grok Imagine 2</option>
 							</select>
 						</div>

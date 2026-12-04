@@ -113,7 +113,7 @@ The Comic Promoter is designed as a separable feature module and lives only in:
 4. Generate image data in-memory (base64):
    - full strip image
    - three individual panel images
-5. User manually generates social post copy via OpenAI GPT-5.4 by clicking **Generate Post Text** (it does not auto-run on page load):
+5. User manually generates social post copy via Gemini 4 Hydrogen by clicking **Generate Post Text** (it does not auto-run on page load):
    - `/api/comicpromoter/generate_post_text.php`
    - Optional UI field: `Prompt` (short text input). If non-empty, it is sent as an additional `user` message immediately after the `system` message.
    - The system prompt remains unchanged regardless of optional prompt input.
@@ -131,7 +131,7 @@ The Comic Promoter is designed as a separable feature module and lives only in:
 8. Scheduled time is fixed at **11:59am America/New_York** on the selected date.
 
 ### API Endpoints in `/api/comicpromoter/`
-- `generate_post_text.php`: Generates post text with GPT-5.4; accepts `comic` plus optional `prompt` and inserts optional prompt as an additional `user` message after `system`.
+- `generate_post_text.php`: Generates post text with Gemini 4 Hydrogen; accepts `comic` plus optional `prompt` and inserts optional prompt as an additional `user` message after `system`.
 - `schedule_buffer_posts.php`: Creates scheduled Buffer posts.
 - `media.php`: Legacy helper that serves temporary generated image files; current scheduling flow uses S3 `buffer/` URLs for Buffer media instead.
 
@@ -148,7 +148,7 @@ The Comic Promoter is designed as a separable feature module and lives only in:
 - Keep deep payload byte-dump diagnostics out of steady-state code; add them only as temporary troubleshooting instrumentation and remove once root cause is confirmed.
 
 ### Required Keys in `/api/includes/key.php`
-- `OPENAI_KEY` (existing)
+- `GOOGLE_KEY` (existing)
 - `BUFFER_ACCESS_TOKEN`
 - Optional Buffer profile overrides:
   - `BUFFER_TWITTER_PROFILE_ID`

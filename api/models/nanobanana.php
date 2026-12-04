@@ -3,7 +3,7 @@ require_once('_base_model.php');
 
 class ModelNanoBanana extends BaseModel {
 	function __construct() {
-		$this->modelName = "gemini-3.1-flash-image";
+		$this->modelName = "gemini-nano-banana-2.1";
 		$this->apiKey = GOOGLE_KEY;
 		$this->apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/".$this->modelName.":generateContent";
 	}
