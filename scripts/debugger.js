@@ -47,6 +47,19 @@ const priceTable = {
 		prompt_tokens: 1.10 / 1000000,
 		completion_tokens: 4.40 / 1000000,
 	},
+	"gemini-4-hydrogen": {
+		prompt_token_count: 1.50 / 1000000,
+		candidates_token_count: 7.50 / 1000000,
+	},
+	"gemini-4-carbon": {
+		prompt_token_count: 4 / 1000000,
+		candidates_token_count: 20 / 1000000,
+	},
+	"gemini-nano-banana-2.1": {
+		prompt_token_count: 1.50 / 1000000,
+		candidates_token_count: 7.50 / 1000000,
+		image: 0.0336,
+	},
 	"gemini-1.5-pro": {
 		prompt_token_count: 0.075 / 1000000,
 		candidates_token_count: 0.30 / 1000000,

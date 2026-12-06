@@ -20,9 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	exit;
 }
 
-if (!defined('OPENAI_KEY') || !OPENAI_KEY) {
+if (!defined('GOOGLE_KEY') || !GOOGLE_KEY) {
 	http_response_code(500);
-	$output->error = 'OpenAI API key not configured.';
+	$output->error = 'Gemini API key not configured.';
 	echo json_encode($output);
 	exit;
 }
@@ -86,63 +86,38 @@ $userPayload = [
 	'panels' => $comic->panels ?? [],
 ];
 
-$inputMessages = [
-	[
-		'role' => 'system',
-		'content' => $systemPrompt,
-	],
-];
-
+$contents = [];
 if ($customPrompt !== '') {
-	$inputMessages[] = [
-		'role' => 'user',
-		'content' => $customPrompt,
-	];
+	$contents[] = ['role' => 'user', 'parts' => [['text' => $customPrompt]]];
 }
-
-$inputMessages[] = [
-	'role' => 'user',
-	'content' => json_encode($userPayload),
-];
+$contents[] = ['role' => 'user', 'parts' => [['text' => json_encode($userPayload)]]];
 
 $body = [
-	'model' => 'gpt-5.5',
-	'stream' => false,
-	'reasoning' => [
-		'effort' => 'medium',
+	'systemInstruction' => ['parts' => [['text' => $systemPrompt]]],
+	'contents' => $contents,
+	'generationConfig' => [
+		'thinkingConfig' => ['thinkingLevel' => 'MEDIUM'],
 	],
-	'text' => [
-		'verbosity' => 'medium',
-	],
-	'input' => $inputMessages,
 ];
 
-if (true) {
-
-	$ch = curl_init();
-	curl_setopt($ch, CURLOPT_URL, 'https://api.openai.com/v1/responses');
-	curl_setopt($ch, CURLOPT_HTTPHEADER, [
-		'Authorization: Bearer ' . OPENAI_KEY,
-		'Content-Type: application/json',
-	]);
-	curl_setopt($ch, CURLOPT_POST, true);
-	curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
-	curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-	curl_setopt($ch, CURLOPT_TIMEOUT, 60);
-
-	$responseRaw = curl_exec($ch);
-	$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-	curl_close($ch);
-
-	$response = json_decode($responseRaw);
-
-} else {
-	$response = json_decode('{"output":[{"content":[{"text":"Testing: [URL_HERE]"}]}]}');
-}
+$ch = curl_init();
+curl_setopt($ch, CURLOPT_URL, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent');
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+	'x-goog-api-key: ' . GOOGLE_KEY,
+	'Content-Type: application/json',
+]);
+curl_setopt($ch, CURLOPT_POST, true);
+curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_TIMEOUT, 60);
+$responseRaw = curl_exec($ch);
+$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+$response = json_decode($responseRaw ?: '');
 
 if ($httpCode >= 400 || !$response) {
 	http_response_code(500);
-	$output->error = 'OpenAI request failed.';
+	$output->error = 'Gemini request failed.';
 	$output->debug = $responseRaw;
 	echo json_encode($output);
 	exit;
@@ -150,24 +125,21 @@ if ($httpCode >= 400 || !$response) {
 
 if (isset($response->error)) {
 	http_response_code(500);
-	$output->error = is_string($response->error) ? $response->error : ($response->error->message ?? 'OpenAI error.');
+	$output->error = is_string($response->error) ? $response->error : ($response->error->message ?? 'Gemini error.');
 	$output->debug = $response;
 	echo json_encode($output);
 	exit;
 }
 
 $text = '';
-if (isset($response->output) && is_array($response->output)) {
-	foreach ($response->output as $item) {
-		if (!is_object($item) || !isset($item->content) || !is_array($item->content)) continue;
-		foreach ($item->content as $contentItem) {
-			if (isset($contentItem->text) && is_string($contentItem->text)) {
-				$text = trim($contentItem->text);
-				break 2;
-			}
+if (isset($response->candidates[0]->content->parts)) {
+	foreach ($response->candidates[0]->content->parts as $part) {
+		if (empty($part->thought) && isset($part->text) && is_string($part->text)) {
+			$text .= $part->text;
 		}
 	}
 }
+$text = trim($text);
 
 if (!$text) {
 	http_response_code(500);

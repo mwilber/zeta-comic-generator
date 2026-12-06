@@ -5,7 +5,7 @@ require_once('_base_model.php');
  */
 class ModelGemini extends BaseModel {
 	function __construct() {
-		$this->modelName = "gemini-3.8-flash";
+		$this->modelName = "gemini-4-hydrogen";
 		$this->apiKey = GOOGLE_KEY;
 		$this->apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/".$this->modelName.":generateContent?key=".$this->apiKey;
 	}
@@ -62,27 +62,25 @@ class ModelGemini extends BaseModel {
 		$json = $response;
 		$result->data = $json;
 
-		$result->error = $json->error;
+		$result->error = $json->error ?? '';
 	
-		if(isset($json->candidates[0]->content->parts[0]->text)) {
-			$script = trim($json->candidates[0]->content->parts[0]->text);
-			$script = str_replace("\\n", "", $script);
-			$script = str_replace("\\r", "", $script);
-			$script = str_replace("\\t", "", $script);
-			$script = str_replace("```json", "", $script);
-			$script = str_replace("json", "", $script);
-			$script = str_replace("JSON", "", $script);
-			$script = str_replace("`", "", $script);
+		$script = '';
+		foreach ($json->candidates[0]->content->parts ?? [] as $part) {
+			if (empty($part->thought) && isset($part->text)) {
+				$script .= $part->text;
+			}
+		}
+		if ($script !== '') {
+			$script = trim($script);
 			$jscript = json_decode($script);
-	
 			$result->debug = $script;
-			if($jscript) $result->json = $jscript;
+			if ($jscript !== null) $result->json = $jscript;
 		}
 
 		if(isset($json->usageMetadata)) {
 			$result->tokens = [
-				"prompt_token_count" => $json->usageMetadata->promptTokenCount,
-				"candidates_token_count" => $json->usageMetadata->candidatesTokenCount,
+				"prompt_token_count" => $json->usageMetadata->promptTokenCount ?? 0,
+				"candidates_token_count" => ($json->usageMetadata->candidatesTokenCount ?? 0) + ($json->usageMetadata->thoughtsTokenCount ?? 0),
 			];
 		}
 
