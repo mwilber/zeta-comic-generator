@@ -1,76 +1,27 @@
 <?php
-	function assetPath($path = '') {
-		return dirname(__DIR__, 2) . '/assets' . $path;
-	}
-
 	require_once __DIR__ . '/../includes/image_security.php';
 	require_once __DIR__ . '/../includes/write_security.php';
 
-    function saveImageBytes($imageData, $saveDir = 'backgrounds') {
+    require_once __DIR__ . '/../includes/asset_storage.php';
+
+    function saveImageBytes($imageData) {
         comicImageInfo($imageData);
-        $savePath = assetPath('/' . $saveDir . '/');
-        $backupPath = assetPath('/' . $saveDir . '-full/');
-        foreach ([$savePath, $backupPath] as $dir) {
-            if (!is_dir($dir) && !mkdir($dir, 0755, true)) throw new RuntimeException('Cannot create image directory');
-        }
         $fileName = bin2hex(random_bytes(16)) . '.png';
         $image = @imagecreatefromstring($imageData);
         if (!$image) throw new RuntimeException('Cannot decode image');
-        // Re-encode before any upload: no original untrusted bytes are published.
-        if (!imagepng($image, $backupPath . $fileName)) throw new RuntimeException('Cannot save image');
-        $size = min(imagesx($image), imagesy($image));
-        $resized = imagecreatetruecolor(512, 512);
-        imagecopyresampled($resized, $image, 0, 0, (imagesx($image)-$size)/2, (imagesy($image)-$size)/2, 512, 512, $size, $size);
-        if (!imagepng($resized, $savePath . $fileName)) throw new RuntimeException('Cannot save image');
-        imagedestroy($image);
-        imagedestroy($resized);
-        uploadS3($backupPath . $fileName, $fileName, $saveDir . '-full/');
-        uploadS3($savePath . $fileName, $fileName, $saveDir . '/');
-        return $fileName;
+        $resized = null;
+        try {
+            $size = min(imagesx($image), imagesy($image));
+            $resized = imagecreatetruecolor(512, 512);
+            imagecopyresampled($resized, $image, 0, 0, (imagesx($image)-$size)/2, (imagesy($image)-$size)/2, 512, 512, $size, $size);
+            comicPublishAsset('backgrounds-full', $fileName, comicPngBytes($image));
+            comicPublishAsset('backgrounds', $fileName, comicPngBytes($resized));
+            return $fileName;
+        } finally {
+            imagedestroy($image);
+            if ($resized) imagedestroy($resized);
+        }
     }
-
-	function renderThumbnail($id, $background, $foreground) {
-		// Load the two source images
-		$image1 = imagecreatefrompng($background);
-		$image2 = imagecreatefrompng($foreground);
-
-		// Get the dimensions of the images
-		$width1 = imagesx($image1);
-		$height1 = imagesy($image1);
-		$width2 = imagesx($image2);
-		$height2 = imagesy($image2);
-
-		// Scale the second image to the same size as the first image
-		if ($width1 != $width2 || $height1 != $height2) {
-			$tempImage = imagecreatetruecolor($width1, $height1);
-			imagefill($tempImage,0,0,0x7fff0000);
-			imagecopyresampled($tempImage, $image2, 0, 0, 0, 0, $width1, $height1, $width2, $height2);
-			imagedestroy($image2);
-			$image2 = $tempImage;
-		}
-
-		// Create a new blank image that can fit both images
-		$newWidth = $width1;
-		$newHeight = $height1;
-		$newImage = imagecreatetruecolor($newWidth, $newHeight);
-
-		// Copy the first image onto the new image
-		imagecopy($newImage, $image1, 0, 0, 0, 0, $width1, $height1);
-
-		// Copy the second image onto the new image, layered on top of the first image
-		imagecopy($newImage, $image2, 0, 0, 0, 0, $width1, $height1);
-
-		// Save the new image to the file system
-		$thumbnailPath = assetPath('/thumbnails/thumb_'.$id.'.png');
-		imagepng($newImage, $thumbnailPath);
-
-		uploadS3($thumbnailPath, 'thumb_'.$id.'.png', 'thumbnails/');
-
-		// Free up memory
-		imagedestroy($image1);
-		imagedestroy($image2);
-		imagedestroy($newImage);
-	}
 
 
 	//$output = json_decode('{"response": {}, "error": null}');
@@ -134,7 +85,7 @@
 
 				if($idx == 1){
 					//Save the images to composite into a thumbnail
-					renderThumbnail($output->response->permalink, assetPath("/backgrounds/".$fileName), $foreground);
+					comicRenderThumbnail($output->response->permalink, "/assets/backgrounds/" . $fileName, $foreground);
 				}
 			}
 		}

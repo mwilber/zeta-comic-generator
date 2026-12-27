@@ -5,12 +5,14 @@ The `Deploy dev` workflow packages a pushed commit on `master`, `feature/*`,
 new dev server. Both the actor and triggering actor must be `mwilber` or
 `cursor[bot]`. Forks, tags and branch deletion events cannot deploy.
 
-## Before merging
+## Production deployments
 
-The existing `deploy-production.yml` deploys to the old live server whenever a
-PR into `master` is merged. This includes the PR introducing dev deployment.
-Matt must decide whether to disable or change that workflow before merging.
-The dev setup does not change it or merge any PR.
+Production is deployed manually by Matt. This branch removes the automatic
+production workflow and its SFTP helper. GitHub Actions deploys only to dev.
+Before merging the removal PR, disable the existing **Deploy production**
+workflow in GitHub Actions: its `pull_request_target` merge event may still
+use the workflow from the PR's base. Removing the production environment is
+also Matt's responsibility; agents do not change GitHub settings.
 
 ## One-time setup (Matt)
 
@@ -53,7 +55,7 @@ The dev setup does not change it or merge any PR.
    → Installed GitHub Apps → Cursor → Configure → Repository access** to give
    it access to this repository.
 
-After the production merge concern above is settled and setup is verified,
+After setup is verified,
 test a push to `feature/test-deploy`. Check the workflow result and the HTML
 comment `<!-- zcg: feature/test-deploy @ <short sha> -->` in the authenticated
 dev page source. The marker appears only when `DEV_SITE === true`. Restore
