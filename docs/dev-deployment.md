@@ -67,6 +67,14 @@ GitHub references: [environments](https://docs.github.com/en/actions/how-tos/dep
 
 ## Server-local configuration and retained data
 
+On dev (`DEV_SITE === true`), the editor and Comic Promoter accept the same
+usernames and passwords as Apache by verifying bcrypt entries in
+`~/.htpasswd-zcg-dev`. Add or update users with `htpasswd -B` (without `-c` for
+an existing file). The file stays outside the web root and deployment package.
+Missing files and invalid credentials fail closed; dev does not fall back to
+the separate editor password hash. Production retains its existing `editor`
+username and `COMIC_EDITOR_PASSWORD_HASH` authentication.
+
 Every `.htaccess` file is excluded from receiver synchronization and release
 backups. Dev password protection and the private API access blocks live only
 on the server; the repository's `.htaccess` files remain unchanged. Configure
