@@ -21,6 +21,13 @@ rejects(fn() => comicValidateScript(array_replace($post, ['script'=>'{}'])));
 rejects(fn() => comicValidateScript(array_replace($post, ['title'=>[]])));
 $_SERVER = ['REQUEST_METHOD'=>'GET']; rejects(fn() => comicWriteRequest());
 $_SERVER = ['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>'https://evil.example']; rejects(fn() => comicWriteRequest());
+foreach (['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com'] as $origin) {
+    $_SERVER = ['REQUEST_METHOD'=>'POST', 'HTTP_ORIGIN'=>$origin, 'HTTP_SEC_FETCH_SITE'=>'same-origin'];
+    comicWriteRequest();
+}
+foreach (['http://dev.comicgenerator.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com.evil.example'] as $origin) {
+    $_SERVER = ['REQUEST_METHOD'=>'POST', 'HTTP_ORIGIN'=>$origin]; rejects(fn() => comicWriteRequest());
+}
 $_SERVER = ['REQUEST_METHOD'=>'POST']; comicWriteRequest(); // MCP has no browser Origin.
 rejects(fn() => comicEditorWriteRequest());
 $_SERVER['HTTP_SEC_FETCH_SITE']='same-origin'; comicEditorWriteRequest();

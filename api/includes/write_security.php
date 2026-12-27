@@ -5,7 +5,7 @@ function comicWriteRequest() {
     if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') { http_response_code(403); throw new InvalidArgumentException('Cross-site write rejected'); }
     if (isset($_SERVER['HTTP_ORIGIN'])) {
         $origin = $_SERVER['HTTP_ORIGIN'];
-        $allowed = ['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com'];
+        $allowed = ['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com'];
         if (!in_array($origin, $allowed, true) && !preg_match('~\Ahttp://(localhost|127\.0\.0\.1)(:[0-9]+)?\z~', $origin)) {
             http_response_code(403); throw new InvalidArgumentException('Origin not allowed');
         }
