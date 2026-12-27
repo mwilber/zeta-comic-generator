@@ -1,0 +1,107 @@
+#!/bin/bash
+# Forced command for the dev deployment key. Install outside the web root.
+set -euo pipefail
+umask 022
+SITE_DIR="$HOME/dev.comicgenerator.greenzeta.com"
+RELEASES="$HOME/zcg-releases"
+KEEP=5
+MAX_BYTES=$((50 * 1024 * 1024))
+
+die() { echo "zcg-receive: $*" >&2; exit 1; }
+valid_branch() {
+  [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$ ]] || return 1
+  [[ "$1" != *..* && "$1" != *//* && "$1" != */ ]] || return 1
+  case "$1" in master|feature/*|action/*|models/*) ;; *) return 1 ;; esac
+}
+[[ $# == 0 ]] || die 'arguments must come from SSH_ORIGINAL_COMMAND'
+command=${SSH_ORIGINAL_COMMAND:-}
+[[ "$command" != *$'\n'* && "$command" != *$'\r'* ]] || die 'invalid command'
+read -r -a words <<< "$command" || true
+[[ ${#words[@]} == 2 ]] || die 'expected branch and commit SHA'
+branch=${words[0]}
+sha=${words[1]}
+valid_branch "$branch" || die 'invalid branch'
+[[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die 'invalid SHA'
+[[ -d "$SITE_DIR" && ! -L "$SITE_DIR" ]] || die 'site directory missing or linked'
+mkdir -p "$RELEASES"
+exec 9>"$RELEASES/.lock"
+flock -w 120 9 || die 'another deployment is still running'
+work=$(mktemp -d "$RELEASES/.incoming.XXXXXX")
+cleanup() {
+  rc=$?
+  if (( rc != 0 )); then
+    printf '%s failed %s @ %s (exit %s)\n' "$(date -u +%FT%TZ)" "$branch" "$sha" "$rc" >> "$RELEASES/deploy.log"
+  fi
+  rm -rf -- "$work"
+  exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 143' HUP INT TERM
+
+head -c $((MAX_BYTES + 1)) > "$work/package.tar.gz"
+size=$(stat -c %s "$work/package.tar.gz")
+(( size > 0 && size <= MAX_BYTES )) || die 'empty or oversized package'
+
+# Validate ALL members before extracting: links cannot redirect a later member.
+# Also cap expanded bytes and file count to bound compressed archive expansion.
+python3 - "$work/package.tar.gz" "$work/code" <<'PY'
+import pathlib
+import sys
+import tarfile
+
+with tarfile.open(sys.argv[1], 'r:gz') as archive:
+    members = archive.getmembers()
+    if len(members) > 20000 or sum(m.size for m in members) > 250 * 1024 * 1024:
+        raise SystemExit('Archive expansion limit exceeded')
+    seen = set()
+    files = set()
+    for member in members:
+        path = pathlib.PurePosixPath(member.name)
+        if (path.is_absolute() or '..' in path.parts or not path.parts
+                or any(p.startswith('.') and (p != '.htaccess' or i != len(path.parts) - 1 or not member.isfile())
+                       for i, p in enumerate(path.parts))
+                or not (member.isfile() or member.isdir()) or path in seen):
+            raise SystemExit('Unsafe archive member')
+        seen.add(path)
+        if member.isfile():
+            files.add(str(path))
+    if not {'index.php', 'api/index.php'}.issubset(files):
+        raise SystemExit('Application entry points missing')
+    archive.extractall(sys.argv[2], members=members)
+PY
+
+find "$work/code" -type d -exec chmod 755 {} +
+find "$work/code" -type f -exec chmod 644 {} +
+
+# .htaccess is server-local: preserve dev authentication and API access blocks.
+# The same exclusions protect private/runtime files in backups and deployments.
+excludes=(
+  --exclude=/vendor/ --exclude=/api/includes/key.php
+  --exclude=/admin/ --exclude=/backup/
+  --exclude=/assets/backgrounds/ --exclude=/assets/backgrounds-full/
+  --exclude=/assets/thumbnails/ --exclude=/api/comicpromoter/tmp/
+  --exclude=/deployed.txt --exclude=.htaccess
+)
+stamp=$(date -u +%Y%m%dT%H%M%SZ)-${sha:0:12}
+n=1
+while [[ -e "$RELEASES/$stamp.previous" ]]; do
+  stamp=$(date -u +%Y%m%dT%H%M%SZ)-${sha:0:12}.~$n
+  n=$((n + 1))
+done
+previous="$RELEASES/$stamp.previous"
+mkdir "$previous"
+# Do not back up hidden server files, credentials, dependency trees or uploads.
+rsync -a "${excludes[@]}" --exclude='.*' "$SITE_DIR/" "$previous/"
+printf '%s starting %s @ %s; backup=%s\n' "$(date -u +%FT%TZ)" "$branch" "$sha" "$stamp.previous" >> "$RELEASES/deploy.log"
+# Deliberately no --delete. This is an in-place sync, not an atomic release.
+rsync -a "${excludes[@]}" "$work/code/" "$SITE_DIR/"
+printf 'name=%s\nsha=%s\n' "$branch" "$sha" > "$work/deployed.txt"
+chmod 644 "$work/deployed.txt"
+mv "$work/deployed.txt" "$SITE_DIR/deployed.txt"
+shopt -s nullglob
+old=("$RELEASES"/*.previous)
+if (( ${#old[@]} > KEEP )); then
+  rm -rf -- "${old[@]:0:${#old[@]}-KEEP}"
+fi
+printf '%s deployed %s @ %s (%s bytes)\n' "$(date -u +%FT%TZ)" "$branch" "$sha" "$size" >> "$RELEASES/deploy.log"
+echo "Deployed $branch @ $sha"
