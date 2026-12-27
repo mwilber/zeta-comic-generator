@@ -12,6 +12,11 @@ function comicImageInfo($bytes) {
 }
 function comicAssetFile($directory, $name) {
     if (!is_string($name) || !preg_match('/\A[a-zA-Z0-9_.-]+\.(png|jpg|jpeg|webp)\z/i', $name)) throw new InvalidArgumentException('Invalid asset name');
+    if (in_array($directory, ['backgrounds', 'backgrounds-full', 'thumbnails'], true)) {
+        require_once __DIR__ . '/asset_storage.php';
+        return comicCachedAssetFile($directory, $name);
+    }
+    if ($directory !== 'character_art') throw new InvalidArgumentException('Invalid asset directory');
     $root = realpath(dirname(__DIR__, 2) . '/assets/' . $directory);
     $file = $root ? realpath($root . '/' . $name) : false;
     if (!$file || dirname($file) !== $root || !is_file($file)) throw new InvalidArgumentException('Asset not found');

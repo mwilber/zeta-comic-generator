@@ -70,6 +70,13 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+	<?php
+	if (defined('DEV_SITE') && DEV_SITE === true) {
+		require_once __DIR__ . '/api/includes/deployed_marker.php';
+		$deployedMarker = comicDeployedMarker(__DIR__ . '/deployed.txt');
+		if ($deployedMarker !== null) echo $deployedMarker, "\n";
+	}
+	?>
 	<!-- Google tag (gtag.js) -->
 	<script async src="https://www.googletagmanager.com/gtag/js?id=G-3PESRSPTLD"></script>
 	<script>

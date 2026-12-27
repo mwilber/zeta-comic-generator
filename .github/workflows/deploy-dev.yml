@@ -1,0 +1,72 @@
+name: Deploy dev
+
+on:
+  push:
+    branches:
+      - master
+      - 'feature/*'
+      - 'action/*'
+      - 'models/*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zcg-dev-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy-dev:
+    if: >-
+      github.repository == 'mwilber/zeta-comic-generator' &&
+      github.event_name == 'push' &&
+      github.event.repository.fork == false &&
+      github.event.deleted == false &&
+      startsWith(github.ref, 'refs/heads/') &&
+      (github.actor == 'mwilber' || github.actor == 'cursor[bot]') &&
+      (github.triggering_actor == 'mwilber' || github.triggering_actor == 'cursor[bot]')
+    runs-on: ubuntu-latest
+    environment: zcg-dev
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pushed commit
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # Same pin as gz-wp-theme-2026
+        with:
+          persist-credentials: false
+
+      - name: Package the pushed commit
+        run: |
+          set -euo pipefail
+          python3 .github/deploy/package-dev.py "$GITHUB_SHA" "$RUNNER_TEMP/zcg.tar.gz"
+
+      - name: Send package to dev
+        env:
+          SSH_KEY: ${{ secrets.ZCG_DEV_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.ZCG_DEV_KNOWN_HOSTS }}
+          SSH_USER: ${{ vars.ZCG_DEV_SSH_USER }}
+          SSH_HOST: ${{ vars.ZCG_DEV_SSH_HOST }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          : "${SSH_KEY:?Missing ZCG_DEV_DEPLOY_SSH_KEY environment secret}"
+          : "${KNOWN_HOSTS:?Missing ZCG_DEV_KNOWN_HOSTS variable}"
+          : "${SSH_USER:?Missing ZCG_DEV_SSH_USER variable}"
+          : "${SSH_HOST:?Missing ZCG_DEV_SSH_HOST variable}"
+          if [[ ! "$DEPLOY_BRANCH" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$ ]] ||
+             [[ "$DEPLOY_BRANCH" == *..* || "$DEPLOY_BRANCH" == *//* || "$DEPLOY_BRANCH" == */ ]]; then
+            echo '::error::Invalid branch name'; exit 1
+          fi
+          case "$DEPLOY_BRANCH" in master|feature/*|action/*|models/*) ;; *) exit 1 ;; esac
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          [[ "$SSH_USER" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || exit 1
+          [[ "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || exit 1
+          umask 077
+          d=$(mktemp -d "$RUNNER_TEMP/ssh.XXXXXX")
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$d/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$d/known_hosts"
+          ssh -T -i "$d/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$d/known_hosts" \
+            -o ConnectTimeout=15 "$SSH_USER@$SSH_HOST" \
+            "$DEPLOY_BRANCH $DEPLOY_SHA" < "$RUNNER_TEMP/zcg.tar.gz"
