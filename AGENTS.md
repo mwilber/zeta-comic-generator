@@ -92,7 +92,7 @@ The admin panel is in `/admin/` and has its own `CLAUDE.md` with scope restricti
 - **Configuration**: `/api/includes/key.php` (copy from `key_example.php`)
 - **S3 Assets**: `zeta-comic-generator.s3.us-east-2.amazonaws.com`
 - **Production**: `comicgenerator.greenzeta.com`
-- **Development**: `zcgdev.greenzeta.com`
+- **Development**: `dev.comicgenerator.greenzeta.com`
 
 ## Comic Promoter Feature
 
