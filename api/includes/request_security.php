@@ -10,7 +10,7 @@ function comicApiBootstrap() {
         echo json_encode(['error' => $error instanceof InvalidArgumentException ? $error->getMessage() : 'Request failed']);
     });
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-    if (in_array($origin, ['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com'], true)) {
+    if (in_array($origin, ['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com', 'https://prod.comicgenerator.greenzeta.com'], true)) {
         header('Access-Control-Allow-Origin: ' . $origin);
         header('Vary: Origin');
     }
