@@ -1,8 +1,11 @@
 api/includes/key.php
 testimg/
-assets/backgrounds
-assets/backgrounds-full
-assets/thumbnails
+assets/backgrounds/*
+!assets/backgrounds/.gitkeep
+assets/backgrounds-full/*
+!assets/backgrounds-full/.gitkeep
+assets/thumbnails/*
+!assets/thumbnails/.gitkeep
 backup/
 admin.php
 admin-continuity.php

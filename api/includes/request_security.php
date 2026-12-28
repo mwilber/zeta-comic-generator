@@ -10,7 +10,7 @@ function comicApiBootstrap() {
         echo json_encode(['error' => $error instanceof InvalidArgumentException ? $error->getMessage() : 'Request failed']);
     });
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-    if (in_array($origin, ['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com'], true)) {
+    if (in_array($origin, ['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com', 'https://prod.comicgenerator.greenzeta.com'], true)) {
         header('Access-Control-Allow-Origin: ' . $origin);
         header('Vary: Origin');
     }
@@ -18,7 +18,7 @@ function comicApiBootstrap() {
 // Serialize reservations before sending paid requests, including failed calls.
 // Both counters are independent of cookies, workflow IDs and forwarded IP headers.
 function comicPaidRateLimit($directory = null) {
-    $dir = $directory ?? (sys_get_temp_dir() . '/zeta-paid-limits');
+    $dir = $directory ?? comicRateLimitDirectory('paid');
     if (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir)) throw new RuntimeException('Limiter unavailable');
     $file = fopen($dir . '/reservations', 'c+');
     if (!$file || !flock($file, LOCK_EX)) throw new RuntimeException('Limiter unavailable');

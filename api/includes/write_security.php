@@ -1,11 +1,20 @@
 <?php
+function comicRateLimitDirectory($kind) {
+    if (!in_array($kind, ['paid', 'save'], true)) throw new InvalidArgumentException('Invalid limiter kind');
+    // Use the installed site path, never request headers or peer-controlled data.
+    // Different Unix accounts/sites on the same host must not share private files.
+    $site = realpath(dirname(__DIR__, 2));
+    if ($site === false) throw new RuntimeException('Site directory unavailable');
+    return sys_get_temp_dir() . '/zeta-' . hash('sha256', $site) . '-' . $kind . '-limits';
+}
+
 function comicWriteRequest() {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); throw new InvalidArgumentException('POST required'); }
     // Browsers supply Origin/Fetch Metadata; server-to-server MCP callers do not.
     if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') { http_response_code(403); throw new InvalidArgumentException('Cross-site write rejected'); }
     if (isset($_SERVER['HTTP_ORIGIN'])) {
         $origin = $_SERVER['HTTP_ORIGIN'];
-        $allowed = ['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com'];
+        $allowed = ['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com', 'https://prod.comicgenerator.greenzeta.com'];
         if (!in_array($origin, $allowed, true) && !preg_match('~\Ahttp://(localhost|127\.0\.0\.1)(:[0-9]+)?\z~', $origin)) {
             http_response_code(403); throw new InvalidArgumentException('Origin not allowed');
         }
@@ -23,8 +32,8 @@ function comicValidateScript($post) {
     }
 }
 function comicSaveRateLimit() {
-    // Per web-server, keyed only by the actual peer; never trust forwarded IP headers.
-    $dir = sys_get_temp_dir() . '/zeta-save-limits';
+    // Per site, keyed only by the actual peer; never trust forwarded IP headers.
+    $dir = comicRateLimitDirectory('save');
     if (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir)) throw new RuntimeException('Rate limiter unavailable');
     $file = fopen($dir . '/' . hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'unknown'), 'c+');
     if (!$file || !flock($file, LOCK_EX)) throw new RuntimeException('Rate limiter unavailable');

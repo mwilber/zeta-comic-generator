@@ -21,11 +21,11 @@ rejects(fn() => comicValidateScript(array_replace($post, ['script'=>'{}'])));
 rejects(fn() => comicValidateScript(array_replace($post, ['title'=>[]])));
 $_SERVER = ['REQUEST_METHOD'=>'GET']; rejects(fn() => comicWriteRequest());
 $_SERVER = ['REQUEST_METHOD'=>'POST','HTTP_ORIGIN'=>'https://evil.example']; rejects(fn() => comicWriteRequest());
-foreach (['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com'] as $origin) {
+foreach (['https://comicgenerator.greenzeta.com', 'https://zcgdev.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com', 'https://prod.comicgenerator.greenzeta.com'] as $origin) {
     $_SERVER = ['REQUEST_METHOD'=>'POST', 'HTTP_ORIGIN'=>$origin, 'HTTP_SEC_FETCH_SITE'=>'same-origin'];
     comicWriteRequest();
 }
-foreach (['http://dev.comicgenerator.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com.evil.example'] as $origin) {
+foreach (['http://dev.comicgenerator.greenzeta.com', 'https://dev.comicgenerator.greenzeta.com.evil.example', 'http://prod.comicgenerator.greenzeta.com', 'https://prod.comicgenerator.greenzeta.com.evil.example'] as $origin) {
     $_SERVER = ['REQUEST_METHOD'=>'POST', 'HTTP_ORIGIN'=>$origin]; rejects(fn() => comicWriteRequest());
 }
 $_SERVER = ['REQUEST_METHOD'=>'POST']; comicWriteRequest(); // MCP has no browser Origin.
@@ -52,7 +52,7 @@ foreach (['update','thumbnail'] as $controller) {
     check(http_response_code() === 401 && $output->error !== '', 'Unauthenticated controller reached database');
 }
 $_SERVER = ['REMOTE_ADDR' => 'test-' . bin2hex(random_bytes(12))];
-$rateFile = sys_get_temp_dir() . '/zeta-save-limits/' . hash('sha256', $_SERVER['REMOTE_ADDR']);
+$rateFile = comicRateLimitDirectory('save') . '/' . hash('sha256', $_SERVER['REMOTE_ADDR']);
 try {
     for ($i = 0; $i < 20; $i++) comicSaveRateLimit();
     rejects(fn() => comicSaveRateLimit());
