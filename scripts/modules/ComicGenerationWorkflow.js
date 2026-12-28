@@ -20,40 +20,45 @@ export class ComicGenerationWorkflow {
 	}
 
 	async Generate(premise, options = {}) {
-		const workflow = NormalizeComicWorkflow(options.workflow);
-		const defaults = COMIC_WORKFLOWS[workflow];
-		const storyModel = options.storyModel || defaults.story;
-		const scriptModel = options.scriptModel || defaults.script;
-		const imageModel = options.imageModel || defaults.image;
-		const imageStyle = options.imageStyle || "";
-		const seriesId = options.seriesId || "";
+		try {
+			const workflow = NormalizeComicWorkflow(options.workflow);
+			const defaults = COMIC_WORKFLOWS[workflow];
+			const storyModel = options.storyModel || defaults.story;
+			const scriptModel = options.scriptModel || defaults.script;
+			const imageModel = options.imageModel || defaults.image;
+			const imageStyle = options.imageStyle || "";
+			const seriesId = options.seriesId || "";
 
-		this.api.ClearComicData();
-		this.Report("concept");
-		let result = await this.api.WriteConcept(premise, { model: storyModel, seriesId });
-		if (!result || result.error) return this.Failed(result);
+			this.api.ClearComicData();
+			this.Report("concept");
+			let result = await this.api.WriteConcept(premise, { model: storyModel, seriesId });
+			if (!result || result.error) return this.Failed(result);
 
-		this.Report("script");
-		result = await this.api.WriteScript(premise, { model: scriptModel });
-		if (!result || result.error) return this.Failed(result);
+			this.Report("script");
+			result = await this.api.WriteScript(premise, { model: scriptModel });
+			if (!result || result.error) return this.Failed(result);
 
-		this.Report("backgrounds");
-		result = await this.api.WriteBackground({ model: scriptModel });
-		if (!result || result.error) return this.Failed(result);
+			this.Report("backgrounds");
+			result = await this.api.WriteBackground({ model: scriptModel });
+			if (!result || result.error) return this.Failed(result);
 
-		this.Report("images");
-		result = await this.api.DrawBackgrounds({ model: imageModel, style: imageStyle });
-		if (!result || result.error) return this.Failed(result);
+			this.Report("images");
+			result = await this.api.DrawBackgrounds({ model: imageModel, style: imageStyle });
+			if (!result || result.error) return this.Failed(result);
 
-		this.Report("character");
-		await this.api.DrawAction();
+			this.Report("character");
+			await this.api.DrawAction();
 
-		this.Report("continuity");
-		result = await this.api.WriteContinuity({ model: scriptModel });
-		if (!result || result.error) return this.Failed(result);
+			this.Report("continuity");
+			result = await this.api.WriteContinuity({ model: scriptModel });
+			if (!result || result.error) return this.Failed(result);
 
-		this.Report("complete");
-		return { comic: this.api.comic, workflow };
+			this.Report("complete");
+			return { comic: this.api.comic, workflow };
+		} catch (error) {
+			console.error("Comic generation failed:", error);
+			return this.Failed(error);
+		}
 	}
 
 	Report(status) {
