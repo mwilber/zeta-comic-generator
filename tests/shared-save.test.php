@@ -58,7 +58,7 @@ namespace {
             }
         }
     } finally {
-        @unlink(sys_get_temp_dir() . '/zeta-save-limits/' . hash('sha256', $_SERVER['REMOTE_ADDR']));
+        @unlink(comicRateLimitDirectory('save') . '/' . hash('sha256', $_SERVER['REMOTE_ADDR']));
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
         foreach ($files as $file) { if ($file->isDir()) rmdir($file->getPathname()); else unlink($file->getPathname()); }
         rmdir($root);

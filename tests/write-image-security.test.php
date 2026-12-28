@@ -52,7 +52,7 @@ foreach (['update','thumbnail'] as $controller) {
     check(http_response_code() === 401 && $output->error !== '', 'Unauthenticated controller reached database');
 }
 $_SERVER = ['REMOTE_ADDR' => 'test-' . bin2hex(random_bytes(12))];
-$rateFile = sys_get_temp_dir() . '/zeta-save-limits/' . hash('sha256', $_SERVER['REMOTE_ADDR']);
+$rateFile = comicRateLimitDirectory('save') . '/' . hash('sha256', $_SERVER['REMOTE_ADDR']);
 try {
     for ($i = 0; $i < 20; $i++) comicSaveRateLimit();
     rejects(fn() => comicSaveRateLimit());
