@@ -5,8 +5,8 @@ import { ScriptRenderer } from "./modules/ScriptRenderer.js";
 import { GenerationProgressDialog } from "./modules/GenerationProgressDialog.js";
 
 /**
- * The main entry point for the comic generation application. This script sets up 
- * the necessary components, attaches UI event handlers, and handles the logic for 
+ * The main entry point for the comic generation application. This script sets up
+ * the necessary components, attaches UI event handlers, and handles the logic for
  * generating and saving comic strips.
  */
 let api, comicRenderer, scriptRenderer, progressDialog;
@@ -159,11 +159,11 @@ function ToggleSelectionMode() {
 		groupSelection.style.display = "none";
 		modelSelection.style.display = "flex";
 		toggleButton.textContent = "Simple";
-		
+
 		// Clear group selection
 		const groupSelectEl = document.getElementById("group-select");
 		groupSelectEl.value = "";
-		
+
 		// Save mode preference and clear group selection from localStorage
 		if (localStorage) {
 			localStorage.setItem("selection-mode", "advanced");
@@ -285,7 +285,7 @@ function AttachUiEvents() {
 					document.getElementById("image-style-label");
 				// if (value === "sdf")
 				// 	styleSelectGroup.style.display = "block";
-				// else 
+				// else
 				// styleSelectGroup.style.display = "none";
 			},
 		},
@@ -347,38 +347,45 @@ async function GenerateStrip() {
 	comicRenderer.clear();
 	ClearElements();
 	UpdateProgress(0);
-	SetStatus("generating");
+	let finalStatus = "error";
+	try {
+		SetStatus("generating");
 
-	let safeQuery = query.value
-		.replace(/[\\"]/g, "\\$&")
-		.replace(/\u0000/g, "\\0");
-	const conceptModel = document.getElementById("story-model").value;
-	const textModel = document.getElementById("script-model").value;
-	const imageModel = document.getElementById("image-model").value;
-	const imageStyle = document.getElementById("image-style").value;
-	const seriesId = document.getElementById("series-id").value;
+		let safeQuery = query.value
+			.replace(/[\\"]/g, "\\$&")
+			.replace(/\u0000/g, "\\0");
+		const conceptModel = document.getElementById("story-model").value;
+		const textModel = document.getElementById("script-model").value;
+		const imageModel = document.getElementById("image-model").value;
+		const imageStyle = document.getElementById("image-style").value;
+		const seriesId = document.getElementById("series-id").value;
 
-	const workflow = new ComicGenerationWorkflow({
-		api,
-		onStatus: (stage) => progressDialog.Stage(stage),
-	});
-	const result = await workflow.Generate(safeQuery, {
-		storyModel: conceptModel,
-		scriptModel: textModel,
-		imageModel,
-		imageStyle,
-		seriesId,
-	});
-	if (!result || result.error) {
-		SetStatus(result && result.error === "ratelimit" ? "ratelimit" : "error");
-		return;
+		const workflow = new ComicGenerationWorkflow({
+			api,
+			onStatus: (stage) => progressDialog.Stage(stage),
+		});
+		const result = await workflow.Generate(safeQuery, {
+			storyModel: conceptModel,
+			scriptModel: textModel,
+			imageModel,
+			imageStyle,
+			seriesId,
+		});
+		if (!result || result.error) {
+			finalStatus = result && result.error === "ratelimit" ? "ratelimit" : "error";
+			return;
+		}
+
+		//TODO: Check the renderer progress. Handle error if <100 at this point.
+
+		document.getElementById("query").value = "";
+		document.getElementById("save").style.display = "initial";
+		finalStatus = "complete";
+	} catch (error) {
+		console.error("Comic generation failed:", error);
+	} finally {
+		SetStatus(finalStatus);
 	}
-
-	//TODO: Check the renderer progress. Handle error if <100 at this point.
-
-	document.getElementById("query").value = "";
-	document.getElementById("save").style.display = "initial";
-	SetStatus("complete");
 }
 
 /**
@@ -404,8 +411,8 @@ async function SaveStrip() {
 }
 
 /**
- * Clears the content of various elements on the page, including the "script" and 
- * ".strip-container" elements. It also resets the display of the "save" and 
+ * Clears the content of various elements on the page, including the "script" and
+ * ".strip-container" elements. It also resets the display of the "save" and
  * "permalink" elements, and removes the "disabled" attribute from the "save" element.
  */
 function ClearElements() {
@@ -475,8 +482,8 @@ function UpdateProgress(amount) {
 /**
  * Updates the character count display for the "premise" text input field.
  *
- * It calculates the number of characters remaining before a 210 character 
- * limit is reached, and updates the display in the "character-count" 
+ * It calculates the number of characters remaining before a 210 character
+ * limit is reached, and updates the display in the "character-count"
  * element. The display element's color is also updated to indicate
  * when the character limit has been exceeded.
  *
@@ -491,14 +498,14 @@ function SetCharCount() {
 	el.style.color = "";
 	el.style.fontWeight = "";
 
-	if (characterleft < 0) { 
+	if (characterleft < 0) {
 		el.style.color = "#f00";
 		el.style.fontWeight = "bold";
 	} else if (characterleft < 15)
 		el.style.color = "#c00";
 	else if (characterleft < 50)
 		el.style.color = "#900";
-		
+
 
 	if (characterleft < 0)
 		el.innerText = Math.abs(characterleft) + " over limit";

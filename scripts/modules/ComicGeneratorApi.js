@@ -157,10 +157,11 @@ export class ComicGeneratorApi {
 			!result ||
 			result.error ||
 			!result.json ||
-			!result.json.descriptions ||
-			!result.json.descriptions.length
+			!Array.isArray(result.json.descriptions) ||
+			result.json.descriptions.length !== this.comic.panels.length ||
+			!result.json.descriptions.every(description => typeof description === "string" && description.trim())
 		)
-			return { error: "Background object not returned." };
+			return { error: result && result.error === "ratelimit" ? "ratelimit" : "Background object not returned." };
 
 		for (const [idx, background] of result.json.descriptions.entries()) {
 			this.comic.panels[idx].background = background;
@@ -179,9 +180,12 @@ export class ComicGeneratorApi {
 	 * @returns {Promise<Object>} The updated comic object.
 	 */
 	async DrawBackgrounds(params) {
+		if (!this.comic || !Array.isArray(this.comic.panels) || !this.comic.panels.length ||
+			!this.comic.panels.every(panel => typeof panel.background === "string" && panel.background.trim()))
+			return { error: "Background description not returned for every panel." };
 		for (const [idx, panel] of this.comic.panels.entries()) {
 			let result = await this.DrawBackground(params, panel, idx);
-			if (result.error) return result;
+			if (!result || result.error) return result || { error: "Background image not returned." };
 			// Update after each image render so we can see the panels appear as they come in.
 			this.onUpdate(this.comic, this.PercentComplete());
 		}
@@ -213,7 +217,7 @@ export class ComicGeneratorApi {
 				style: style || "",
 			});
 			if (!result || result.error || !result.json || !result.json.url)
-				return { error: "Background image not returned." };
+				return { error: result && result.error === "ratelimit" ? "ratelimit" : "Background image not returned." };
 
 			// Ensure there's an images array in the panel
 			if (
@@ -230,6 +234,7 @@ export class ComicGeneratorApi {
 			this.credits.image = result.model;
 			return { error: false };
 		}
+		return { error: "Background description not returned." };
 	}
 
 	/**
