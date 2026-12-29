@@ -1,0 +1,15 @@
+# Private backup artifacts and machine-local audit output.
+Downloads/
+*.zip
+*.sql
+*.log
+*.cnf
+*.cnf.stderr
+.zcg-work.*/
+.zcg-backup.lock/
+.DS_Store
+__pycache__/
+RESTORE-AUDIT.md
+restore-audit.json
+restore-data-gaps.json
+saved-comic-audit.json
