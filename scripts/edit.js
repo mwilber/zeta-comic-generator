@@ -78,11 +78,9 @@ function InitEditor() {
 				window['comicTitle'] = script.title;
 
 				document.getElementById("script").innerHTML = `
-					<li>
-					</li>
-					<li>
-					<input name="script-title" value="${escapeHtml(script.title)}" style="width: calc(100% - 148px); margin-right: 10px;" />
-					<img class="thumbnail" height="128" style="vertical-align: middle;" src="https://zeta-comic-generator.s3.us-east-2.amazonaws.com/thumbnails/thumb_${comicId}.png"/>
+					<li class="editor-title">
+						<input name="script-title" aria-label="Comic title" value="${escapeHtml(script.title)}" />
+						<img class="thumbnail" width="128" height="128" alt="Comic thumbnail" src="https://zeta-comic-generator.s3.us-east-2.amazonaws.com/thumbnails/thumb_${comicId}.png"/>
 					</li>
 				`;
 				// document.getElementById("strip-title").innerText = script.title;
@@ -91,9 +89,9 @@ function InitEditor() {
 				document.getElementById("script").innerHTML += `<li>
 					<button id="quik-fill">Quick Fill</button>
 					<ul class="credits">
-						<li><span>Concept: </span><span><input name="script-credit-concept" value="${escapeHtml(script.credits.concept)}"/></span></li>
-						<li><span>Script: </span><span><input name="script-credit-script" value="${escapeHtml(script.credits.script)}"/></span></li>
-						<li><span>Images: </span><span><input name="script-credit-image" value="${escapeHtml(script.credits.image)}"/></span></li>
+						<li><label>Concept: <input name="script-credit-concept" value="${escapeHtml(script.credits.concept)}"/></label></li>
+						<li><label>Script: <input name="script-credit-script" value="${escapeHtml(script.credits.script)}"/></label></li>
+						<li><label>Images: <input name="script-credit-image" value="${escapeHtml(script.credits.image)}"/></label></li>
 					</ul>
 				</li>`;
 
