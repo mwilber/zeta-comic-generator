@@ -591,17 +591,3 @@ h3 {
 .cartoon-button[disabled] img{
 	animation: center-bounce 0.4s ease-out infinite alternate;
 }
-
-/* Script Editor */
-.edit table {
-	width: 100%;
-}
-
-.edit table tr td:first-child {
-	width: 20%;
-}
-
-.edit input,
-.edit textarea {
-	width: 100%;
-}
